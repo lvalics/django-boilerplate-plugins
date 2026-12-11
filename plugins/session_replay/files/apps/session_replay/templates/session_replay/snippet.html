@@ -1,0 +1,2 @@
+{% load static %}{% if enabled %}{{ config|json_script:"session-replay-config" }}
+<script {% if consent_category %}type="text/plain" data-category="{{ consent_category }}"{% else %}defer{% endif %} src="{% static 'session_replay/replay.js' %}"></script>{% endif %}
