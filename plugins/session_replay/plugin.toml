@@ -1,6 +1,6 @@
 id = "session_replay"
 name = "Session Replay"
-version = "1.0.0"
+version = "1.0.1"
 description = "Self-hosted session recording and replay (rrweb): see how visitors navigate and where they drop off, played back in the Django admin. No third-party service."
 target = "django-boilerplate"
 edition = "free"

@@ -91,17 +91,22 @@ def ingest(request):
         if recording is None:
             if not _new_recording_allowed(request):
                 return HttpResponse(status=429)
-            recording = Recording(
+            # Two first chunks can arrive together (a flush and the beacon on leave): the loser of the insert
+            # takes the row the other request made.
+            Recording.objects.get_or_create(
                 pk=payload["id"],
-                first_ts=first_ts,
-                host=request.get_host()[:255],
-                first_path=path,
-                referrer=str(payload.get("ref") or "")[:500],
-                user_agent=user_agent[:400],
-                is_mobile=bool(MOBILE_RE.search(user_agent)),
-                viewport_width=max(0, min(int(payload.get("w") or 0), 100000)),
-                viewport_height=max(0, min(int(payload.get("h") or 0), 100000)),
+                defaults={
+                    "first_ts": first_ts,
+                    "host": request.get_host()[:255],
+                    "first_path": path,
+                    "referrer": str(payload.get("ref") or "")[:500],
+                    "user_agent": user_agent[:400],
+                    "is_mobile": bool(MOBILE_RE.search(user_agent)),
+                    "viewport_width": max(0, min(int(payload.get("w") or 0), 100000)),
+                    "viewport_height": max(0, min(int(payload.get("h") or 0), 100000)),
+                },
             )
+            recording = Recording.objects.select_for_update().get(pk=payload["id"])
         elif (
             recording.chunk_count >= conf.get("MAX_CHUNKS")
             or last_ts - recording.first_ts > conf.get("MAX_DURATION") * 1000

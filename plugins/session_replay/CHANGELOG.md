@@ -1,5 +1,10 @@
 # Changelog
 
+## 1.0.1
+
+- Fix: two first chunks of the same recording arriving together (a flush and the beacon on page leave)
+  made the second insert fail with `IntegrityError`; the ingest now takes the row the other request made.
+
 ## 1.0.0 - First release
 
 - Recorder (`replay.js` + vendored `@rrweb/record` 2.4.0): per-tab sampling, path include/exclude,

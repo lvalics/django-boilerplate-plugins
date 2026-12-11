@@ -2,6 +2,7 @@ import gzip
 import json
 import uuid
 from datetime import timedelta
+from unittest import mock
 
 from django.contrib.auth import get_user_model
 from django.core.cache import cache
@@ -53,6 +54,15 @@ class IngestTests(TestCase):
         self.assertEqual(recording.paths, ["/pricing/"])
         self.assertTrue(recording.is_mobile)
         self.assertEqual(len(storage.load_events(self.rid)), 3)
+
+    def test_two_first_chunks_at_once_share_one_recording(self):
+        def other_request_inserts_first(request):
+            Recording.objects.create(pk=self.rid, first_ts=1_000_000)
+            return True
+
+        with mock.patch("apps.session_replay.views._new_recording_allowed", other_request_inserts_first):
+            self.assertEqual(self.post().status_code, 204)
+        self.assertEqual(Recording.objects.get(pk=self.rid).chunk_count, 1)
 
     def test_next_chunks_extend_the_recording_in_time_order(self):
         self.post()
