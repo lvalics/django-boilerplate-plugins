@@ -3,7 +3,7 @@
 
 {% block extrastyle %}{{ block.super }}
 <link rel="stylesheet" href="{% static 'session_replay/vendor/rrweb-player.min.css' %}">
-<link rel="stylesheet" href="{% static 'session_replay/modal.css' %}">
+<link rel="stylesheet" href="{% static 'session_replay/modal.css' %}?v=1.1.0">
 {% endblock %}
 
 {% block object-tools-items %}
@@ -28,6 +28,6 @@
   <div class="sr-modal-player"></div>
 </dialog>
 <script src="{% static 'session_replay/vendor/rrweb-player.min.js' %}"></script>
-<script src="{% static 'session_replay/player.js' %}"></script>
-<script src="{% static 'session_replay/modal.js' %}"></script>
+<script src="{% static 'session_replay/player.js' %}?v=1.1.0"></script>
+<script src="{% static 'session_replay/modal.js' %}?v=1.1.0"></script>
 {% endblock %}
