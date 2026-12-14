@@ -1,0 +1,61 @@
+{% extends "admin/base_site.html" %}
+{% load i18n static admin_urls %}
+
+{% block extrastyle %}{{ block.super }}
+<style>
+  .sr-hm { display: flex; gap: 24px; align-items: flex-start; }
+  .sr-hm-pages { flex: 0 0 340px; max-height: 85vh; overflow: auto; }
+  .sr-hm-pages td.n { text-align: right; }
+  .sr-hm-pages tr.on td { background: var(--selected-row, #ffc); }
+  .sr-hm-view { flex: 1; min-width: 0; }
+  .sr-hm-box { position: relative; overflow: hidden; border: 1px solid var(--hairline-color, #ddd); background: #fff; }
+  .sr-hm-stage { position: absolute; top: 0; left: 0; transform-origin: 0 0; }
+  .sr-hm-stage .replayer-wrapper { transform: none !important; position: relative; }
+  .sr-hm-stage .replayer-mouse, .sr-hm-stage .replayer-mouse-tail { display: none; }
+  .sr-hm-stage iframe { border: 0; pointer-events: none; }
+  .sr-hm-heat { position: absolute; top: 0; left: 0; pointer-events: none; }
+</style>
+{% endblock %}
+
+{% block breadcrumbs %}
+<div class="breadcrumbs">
+  <a href="{% url 'admin:index' %}">{% translate "Home" %}</a>
+  &rsaquo; <a href="{% url opts|admin_urlname:'changelist' %}">{{ opts.verbose_name_plural|capfirst }}</a>
+  &rsaquo; {{ title }}
+</div>
+{% endblock %}
+
+{% block content %}
+<div class="sr-hm">
+  <table class="sr-hm-pages">
+    <thead><tr><th>{% translate "Page" %}</th><th>{% translate "desktop" %}</th><th>{% translate "mobile" %}</th></tr></thead>
+    <tbody>
+    {% for p in pages %}
+      <tr class="{% if p.path == path %}on{% endif %}">
+        <td>{{ p.path }}</td>
+        <td class="n"><a href="?path={{ p.path|urlencode }}&device=desktop">{{ p.desktop }}</a></td>
+        <td class="n"><a href="?path={{ p.path|urlencode }}&device=mobile">{{ p.mobile }}</a></td>
+      </tr>
+    {% empty %}
+      <tr><td colspan="3">{% translate "No clicks yet. Clicks are read from recordings about 40 minutes after they start." %}</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  <div class="sr-hm-view">
+    {% if path %}
+      <p><b>{{ path }}</b> · {% if device == "mobile" %}{% translate "mobile" %}{% else %}{% translate "desktop" %}{% endif %} · <span id="sr-hm-count"></span></p>
+      <div id="sr-hm" class="sr-hm-box"
+           data-url="{% url 'admin:session_replay_heatmap_data' %}?path={{ path|urlencode }}&device={{ device }}"
+           data-clicks="{% translate 'clicks' %}"
+           data-error="{% translate 'The heatmap could not be loaded.' %}">{% translate "Loading…" %}</div>
+      <p class="help">{% translate "The page is shown as one visitor saw it, just before their first click there. Clicks from other screen widths are placed by their share of the width, so on pages that change layout they can be slightly off." %}</p>
+    {% else %}
+      <p>{% translate "Pick a page and a device on the left." %}</p>
+    {% endif %}
+  </div>
+</div>
+{% if path %}
+<script src="{% static 'session_replay/vendor/rrweb-player.min.js' %}"></script>
+<script src="{% static 'session_replay/heatmap.js' %}"></script>
+{% endif %}
+{% endblock %}

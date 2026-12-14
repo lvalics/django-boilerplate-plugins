@@ -4,6 +4,7 @@ from celery import shared_task
 from django.utils import timezone
 
 from . import conf
+from .clicks import extract_finished
 from .models import Recording
 
 
@@ -21,3 +22,8 @@ def delete_old_recordings() -> int:
 @shared_task
 def cleanup_old_recordings() -> int:
     return delete_old_recordings()
+
+
+@shared_task
+def extract_clicks() -> int:
+    return extract_finished()

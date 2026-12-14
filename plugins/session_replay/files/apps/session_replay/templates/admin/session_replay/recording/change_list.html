@@ -1,0 +1,33 @@
+{% extends "admin/change_list.html" %}
+{% load i18n static admin_urls %}
+
+{% block extrastyle %}{{ block.super }}
+<link rel="stylesheet" href="{% static 'session_replay/vendor/rrweb-player.min.css' %}">
+<link rel="stylesheet" href="{% static 'session_replay/modal.css' %}">
+{% endblock %}
+
+{% block object-tools-items %}
+<li><a href="{% url 'admin:session_replay_recording_heatmap' %}">{% translate "Click heatmap" %}</a></li>
+{{ block.super }}
+{% endblock %}
+
+{% block content %}{{ block.super }}
+<dialog id="sr-modal" class="sr-modal"
+        data-empty="{% translate 'This recording has too few events to play.' %}"
+        data-error="{% translate 'The events could not be loaded.' %}"
+        data-labels='{"started": "{% translate "Started" %}", "duration": "{% translate "Duration" %}", "device": "{% translate "Device" %}", "user": "{% translate "User" %}", "referrer": "{% translate "Referrer" %}", "paths": "{% translate "Pages" %}"}'>
+  <div class="sr-modal-bar">
+    <button type="button" class="button" data-sr="prev" title="←">‹ {% translate "Previous" %}</button>
+    <span class="sr-modal-pos"></span>
+    <button type="button" class="button" data-sr="next" title="→">{% translate "Next" %} ›</button>
+    <label class="sr-modal-viewed"><input type="checkbox" data-sr="viewed"> {% translate "Viewed" %}</label>
+    <a class="sr-modal-open" target="_blank" rel="noopener">{% translate "Open page" %}</a>
+    <button type="button" class="button sr-modal-close" data-sr="close" title="Esc">✕</button>
+  </div>
+  <p class="sr-meta"></p>
+  <div class="sr-modal-player"></div>
+</dialog>
+<script src="{% static 'session_replay/vendor/rrweb-player.min.js' %}"></script>
+<script src="{% static 'session_replay/player.js' %}"></script>
+<script src="{% static 'session_replay/modal.js' %}"></script>
+{% endblock %}

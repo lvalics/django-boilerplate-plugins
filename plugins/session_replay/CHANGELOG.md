@@ -1,5 +1,14 @@
 # Changelog
 
+## 1.1.0
+
+- Admin list: "Play" opens the replay in a modal with previous / next (also ← / →) through the rows of the page.
+- "Viewed" per admin: opening a recording marks it viewed for you; a box in the modal unmarks it; list column and
+  "viewed by me" filter. Migration `0002`.
+- Click heatmap (Admin > Recordings > Click heatmap): clicks are read from recordings that have finished
+  (`extract_clicks` beat task every 15 minutes, or `manage.py session_replay_clicks`) into `Click` rows, and drawn
+  per page and device over the page as one recording showed it.
+
 ## 1.0.1
 
 - Fix: two first chunks of the same recording arriving together (a flush and the beacon on page leave)

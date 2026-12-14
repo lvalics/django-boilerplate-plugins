@@ -12,7 +12,8 @@ from django.urls import reverse
 from django.utils import timezone
 
 from apps.session_replay import storage
-from apps.session_replay.models import Recording
+from apps.session_replay.clicks import clicks_from_events, extract_finished
+from apps.session_replay.models import Click, Recording
 from apps.session_replay.tasks import delete_old_recordings
 
 STORAGES = {
@@ -167,6 +168,77 @@ class AdminAndCleanupTests(TestCase):
         self.assertEqual(delete_old_recordings(), 1)
         self.assertEqual(list(Recording.objects.all()), [self.recording])
         self.assertEqual(storage.load_events(old.pk), [])
+
+
+def page_events(start=1_000_000):
+    """A visit to /pricing/ (1000 px wide) that scrolls 500 px down and clicks twice."""
+    return [
+        {"type": 4, "timestamp": start, "data": {"href": "https://x.ro/pricing/?a=1", "width": 1000, "height": 800}},
+        {"type": 2, "timestamp": start + 1, "data": {"node": {"id": 1}, "initialOffset": {"top": 0, "left": 0}}},
+        {"type": 3, "timestamp": start + 100, "data": {"source": 2, "type": 2, "id": 9, "x": 250, "y": 100}},
+        {"type": 3, "timestamp": start + 200, "data": {"source": 3, "id": 1, "x": 0, "y": 500}},
+        {"type": 3, "timestamp": start + 250, "data": {"source": 3, "id": 7, "x": 0, "y": 9999}},  # inner box
+        {"type": 3, "timestamp": start + 300, "data": {"source": 2, "type": 0, "id": 9, "x": 1, "y": 1}},  # mouseup
+        {"type": 3, "timestamp": start + 400, "data": {"source": 2, "type": 2, "id": 9, "x": 500, "y": 100}},
+    ]
+
+
+class ClickTests(TestCase):
+    def test_clicks_get_page_path_width_share_and_scroll(self):
+        clicks = clicks_from_events(page_events(), 390)
+        self.assertEqual(
+            [(c["path"], c["x"], c["y"]) for c in clicks], [("/pricing/", 0.25, 100), ("/pricing/", 0.5, 600)]
+        )
+
+    @override_settings(SESSION_REPLAY_STORAGE="default", STORAGES=STORAGES)
+    def test_only_finished_recordings_are_extracted_once(self):
+        done = Recording.objects.create(first_ts=1_000_000, is_mobile=True)
+        Recording.objects.filter(pk=done.pk).update(created_at=timezone.now() - timedelta(hours=1))
+        storage.save_chunk(done.pk, 1_000_000, 0, page_events())
+        running = Recording.objects.create(first_ts=1_000_000)
+        storage.save_chunk(running.pk, 1_000_000, 0, page_events())
+        self.assertEqual(extract_finished(), 1)
+        self.assertEqual(extract_finished(), 0)
+        self.assertEqual(Click.objects.filter(recording=done, is_mobile=True).count(), 2)
+        self.assertFalse(Click.objects.filter(recording=running).exists())
+
+
+@override_settings(SESSION_REPLAY_STORAGE="default", STORAGES=STORAGES, ALLOWED_HOSTS=["testserver"])
+class ViewedAndHeatmapTests(TestCase):
+    def setUp(self):
+        self.recording = Recording.objects.create(first_path="/pricing/", first_ts=1_000_000, viewport_width=1000)
+        storage.save_chunk(self.recording.pk, 1_000_000, 0, page_events())
+        self.admin = get_user_model().objects.create_superuser(username="boss", email="boss@example.com", password="x")
+        self.client.force_login(self.admin)
+        self.events = reverse("admin:session_replay_recording_events", args=[self.recording.pk])
+        self.list = reverse("admin:session_replay_recording_changelist")
+
+    def test_opening_marks_viewed_for_me_only_and_peek_does_not(self):
+        self.client.get(self.events + "?peek=1")
+        self.assertFalse(self.recording.viewed_by.exists())
+        self.assertEqual(self.client.get(self.events).json()["meta"]["paths"], [])
+        self.assertEqual(list(self.recording.viewed_by.all()), [self.admin])
+        self.assertEqual(len(self.client.get(self.list + "?viewed=no").context["cl"].result_list), 0)
+        other = get_user_model().objects.create_superuser(username="zs", email="zs@example.com", password="x")
+        self.client.force_login(other)
+        self.assertEqual(len(self.client.get(self.list + "?viewed=no").context["cl"].result_list), 1)
+
+    def test_viewed_box_unmarks(self):
+        self.recording.viewed_by.add(self.admin)
+        url = reverse("admin:session_replay_recording_viewed", args=[self.recording.pk])
+        self.assertEqual(self.client.get(url).status_code, 405)
+        self.client.post(url, {"viewed": "0"})
+        self.assertFalse(self.recording.viewed_by.exists())
+
+    def test_heatmap_lists_pages_and_serves_points_with_background(self):
+        Recording.objects.filter(pk=self.recording.pk).update(created_at=timezone.now() - timedelta(hours=1))
+        extract_finished()
+        page = self.client.get(reverse("admin:session_replay_recording_heatmap"))
+        self.assertContains(page, "/pricing/")
+        data = self.client.get(reverse("admin:session_replay_heatmap_data"), {"path": "/pricing/"}).json()
+        self.assertEqual(data["points"], [[0.25, 100], [0.5, 600]])
+        self.assertEqual(data["background"]["at"], 1_000_100)
+        self.assertTrue(data["background"]["eventsUrl"].endswith("?peek=1"))
 
 
 class TemplateTagTests(TestCase):

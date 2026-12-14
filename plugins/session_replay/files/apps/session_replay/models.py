@@ -34,6 +34,10 @@ class Recording(models.Model):
     is_mobile = models.BooleanField(_("mobile"), default=False)
     viewport_width = models.PositiveIntegerField(_("viewport width"), default=0)
     viewport_height = models.PositiveIntegerField(_("viewport height"), default=0)
+    viewed_by = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, verbose_name=_("viewed by"), blank=True, related_name="viewed_session_recordings"
+    )
+    clicks_extracted = models.BooleanField(_("clicks extracted"), default=False)
 
     class Meta:
         ordering = ["-created_at"]
@@ -42,3 +46,22 @@ class Recording(models.Model):
 
     def __str__(self) -> str:
         return f"{self.first_path or '/'} ({self.created_at:%Y-%m-%d %H:%M})"
+
+
+class Click(models.Model):
+    """One click of a finished recording, for the heatmap (see `clicks.py`). x is the share of the viewport
+    width (0..1), y the distance from the top of the page in CSS pixels, so clicks below the fold land right."""
+
+    recording = models.ForeignKey(Recording, on_delete=models.CASCADE, related_name="clicks")
+    path = models.CharField(max_length=500, db_index=True)
+    is_mobile = models.BooleanField(default=False)
+    x = models.FloatField()
+    y = models.PositiveIntegerField()
+    timestamp = models.BigIntegerField(help_text="browser clock, ms")
+
+    class Meta:
+        verbose_name = _("click")
+        verbose_name_plural = _("clicks")
+
+    def __str__(self) -> str:
+        return f"{self.path} ({self.x:.2f}, {self.y})"

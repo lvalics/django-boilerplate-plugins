@@ -14,7 +14,8 @@ get lost. Nothing is sent to a third party: the recorder, the player and the dat
    the same tab.
 3. The server stores each chunk as a gzip file in a Django storage and keeps one `Recording` row
    with the metadata (pages, duration, device, user if logged in).
-4. In Admin > Session Replay > Recordings, "Play" opens the replay.
+4. In Admin > Session Replay > Recordings, "Play" opens the replay in a modal (previous / next, ← / →; opened
+   recordings are marked viewed for you). "Click heatmap" shows the clicks per page and device.
 
 ## Install
 

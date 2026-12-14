@@ -1,0 +1,7 @@
+.sr-modal { width: min(1320px, 96vw); max-height: 96vh; padding: 12px 16px; border: 0; border-radius: 6px; }
+.sr-modal::backdrop { background: rgba(0, 0, 0, .6); }
+.sr-modal-bar { display: flex; align-items: center; gap: 12px; margin-bottom: 8px; }
+.sr-modal-close { margin-left: auto; }
+.sr-modal .sr-meta { display: flex; flex-wrap: wrap; gap: 4px 20px; margin: 0 0 8px; }
+.sr-modal-player { min-height: 200px; }
+#result_list tr.sr-current { outline: 2px solid var(--primary, #79aec8); }

@@ -1,6 +1,6 @@
 id = "session_replay"
 name = "Session Replay"
-version = "1.0.1"
+version = "1.1.0"
 description = "Self-hosted session recording and replay (rrweb): see how visitors navigate and where they drop off, played back in the Django admin. No third-party service."
 target = "django-boilerplate"
 edition = "free"
@@ -18,7 +18,8 @@ Session Replay installed. Nothing is recorded until you do these steps:
    - SESSION_REPLAY_CONSENT_CATEGORY if you use orestbida/cookieconsent (e.g. "analytics");
    - SESSION_REPLAY_PATHS and SESSION_REPLAY_SAMPLE_RATE to record only what you need.
 4. Add the CELERY_BEAT_SCHEDULE entry shown above to your beat worker (or run
-   `manage.py session_replay_cleanup` from cron) so old recordings are deleted.
+   `manage.py session_replay_cleanup` from cron) so old recordings are deleted, and the
+   session-replay-clicks entry (or `manage.py session_replay_clicks`) for the click heatmap.
 5. Mention session recording in your privacy / cookie policy.
 Recordings are in Admin > Session Replay > Recordings. See plugins/session_replay/README.md.
 """
@@ -29,3 +30,7 @@ Recordings are in Admin > Session Replay > Recordings. See plugins/session_repla
 [celery_beat_schedule.session-replay-cleanup]
 task = "apps.session_replay.tasks.cleanup_old_recordings"
 schedule = 86400.0
+
+[celery_beat_schedule.session-replay-clicks]
+task = "apps.session_replay.tasks.extract_clicks"
+schedule = 900.0
