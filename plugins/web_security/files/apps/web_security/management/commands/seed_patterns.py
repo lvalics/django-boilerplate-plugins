@@ -258,7 +258,7 @@ class Command(BaseCommand):
             {
                 "name": "Common Webshells",
                 "description": "Detects access to known webshell names",
-                "pattern": r"(c99|r57|wso|b374k|webshell)",
+                "pattern": r"(?<![a-z0-9])(c99|r57|wso|b374k|webshell)(?![a-z0-9])",  # nu în tokenuri semnate (1xdWsO, C99IKc)
                 "match_type": ThreatPattern.MatchType.PATH,
                 "category": ThreatPattern.Category.SHELL,
                 "threat_level": ThreatPattern.ThreatLevel.CRITICAL,
